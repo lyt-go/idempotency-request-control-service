@@ -29,7 +29,7 @@ func (a *DownstreamAdapter) Call() error {
 	err := a.outcomes[0]
 	a.outcomes = a.outcomes[1:]
 	if err != nil {
-		return fmt.Errorf("downstream failed: %v", err)
+		return fmt.Errorf("downstream failed: %w", err)
 	}
 	return nil
 }
