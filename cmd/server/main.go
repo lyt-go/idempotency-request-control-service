@@ -38,6 +38,12 @@ func main() {
 		}
 	}()
 
+	// 后台清理 worker 的生命周期绑定到 root：root 取消（超时 / 信号）
+	// 会通过 CleanupRuntime 传递到 worker，使其停止处理新 tick 并尽快退出。
+	root, rootCancel := context.WithCancel(context.Background())
+	defer rootCancel()
+	application.StartCleanup(root)
+
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
@@ -48,5 +54,7 @@ func main() {
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Errorf("服务关闭失败: %v", err)
 	}
+	// 停止后台清理 worker 并等待其退出，避免泄漏 goroutine / 阻塞关闭。
+	application.Shutdown()
 	log.Infof("服务已关闭")
 }
